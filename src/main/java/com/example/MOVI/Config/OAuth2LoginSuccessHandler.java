@@ -181,18 +181,33 @@ public class OAuth2LoginSuccessHandler
         // REQUIERE VERIFICACIÓN POR CORREO
         // ==========================================
 
+
         if (resultado.requiereVerificacion()) {
 
-            response.sendRedirect(
-                    "movi://auth-verify?email=" +
-                            URLEncoder.encode(
-                                    resultado.correoElectronico(),
-                                    StandardCharsets.UTF_8
-                            )
+            if (resultado.challenge() == null ||
+                    resultado.challenge().isBlank()) {
+
+                throw new BadCredentialsException(
+                        "No se generó el desafío de verificación"
+                );
+            }
+
+            String destino = "movi://auth-verify"
+                    + "?challenge="
+                    + URLEncoder.encode(
+                    resultado.challenge(),
+                    StandardCharsets.UTF_8
+            )
+                    + "&email="
+                    + URLEncoder.encode(
+                    resultado.correoElectronico(),
+                    StandardCharsets.UTF_8
             );
 
+            response.sendRedirect(destino);
             return;
         }
+
 
         // ==========================================
         // SESIÓN AUTENTICADA

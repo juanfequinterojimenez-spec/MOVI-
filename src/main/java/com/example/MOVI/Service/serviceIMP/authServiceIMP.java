@@ -32,6 +32,7 @@ public class authServiceIMP implements authService {
 
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final OAuth2DesafioService oauth2DesafioService;
 
     private final SupabaseStorageService supabaseStorageService;
     private final VerificacionCorreoService verificacionCorreoService;
@@ -336,26 +337,30 @@ public class authServiceIMP implements authService {
             );
         }
 
-// Verificación adicional de MOVI+.
         if (!Boolean.TRUE.equals(
                 usuario.getCorreoVerificado()
         )) {
 
-            // Generar el OTP si no existe uno válido.
+            // Conserva un código vigente o solicita
+            // su envío mediante Brevo.
             verificacionCorreoService.asegurarCodigoOAuth(
                     usuario
             );
 
-            // No entregar JWT hasta completar
-            // la verificación requerida.
+            // Crear desafío asociado a la identidad
+            // que Google o Microsoft autenticó.
+            String challenge = oauth2DesafioService.crear(
+                    usuario
+            );
+
+            // No entregar JWT todavía.
             return OAuth2Resultado.pendiente(
-                    usuario.getEmail()
+                    usuario.getEmail(),
+                    challenge
             );
         }
-        usuario.setCorreoVerificado(false);
 
-
-// Cuenta verificada: generar JWT normalmente
+// Cuenta previamente verificada.
         String token = jwtService.generarToken(usuario);
 
         authResponse respuesta = new authResponse(

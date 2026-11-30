@@ -4,10 +4,10 @@ package com.example.MOVI.DTO.ResponseDTO;
 public record OAuth2Resultado(
         boolean requiereVerificacion,
         String correoElectronico,
-        authResponse autenticacion
+        authResponse autenticacion,
+        String challenge
 ) {
 
-    // El usuario completó la autenticación.
     public static OAuth2Resultado autenticado(
             String correo,
             authResponse respuesta
@@ -15,18 +15,20 @@ public record OAuth2Resultado(
         return new OAuth2Resultado(
                 false,
                 correo,
-                respuesta
+                respuesta,
+                null
         );
     }
 
-    // El usuario debe verificar su correo.
     public static OAuth2Resultado pendiente(
-            String correo
+            String correo,
+            String challenge
     ) {
         return new OAuth2Resultado(
                 true,
                 correo,
-                null
+                null,
+                challenge
         );
     }
 }
