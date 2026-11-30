@@ -336,18 +336,24 @@ public class authServiceIMP implements authService {
             );
         }
 
-// Si necesita verificar el correo, enviar código
+// Verificación adicional de MOVI+.
         if (!Boolean.TRUE.equals(
                 usuario.getCorreoVerificado()
         )) {
 
-            verificacionCorreoService.enviarCodigo(usuario);
+            // Generar el OTP si no existe uno válido.
+            verificacionCorreoService.asegurarCodigoOAuth(
+                    usuario
+            );
 
-            // No generar JWT todavía
+            // No entregar JWT hasta completar
+            // la verificación requerida.
             return OAuth2Resultado.pendiente(
                     usuario.getEmail()
             );
         }
+        usuario.setCorreoVerificado(false);
+
 
 // Cuenta verificada: generar JWT normalmente
         String token = jwtService.generarToken(usuario);

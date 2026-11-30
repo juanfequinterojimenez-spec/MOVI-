@@ -75,11 +75,14 @@ public class OAuth2LoginSuccessHandler
                     user.getAttribute("email_verified");
 
             boolean googleConfirmaCorreo =
-                    Boolean.TRUE.equals(atributoVerificado);
+                    Boolean.TRUE.equals(atributoVerificado)
+                            || "true".equalsIgnoreCase(
+                            String.valueOf(atributoVerificado)
+                    );
 
             if (!googleConfirmaCorreo) {
                 throw new BadCredentialsException(
-                        "Correo Google no verificado"
+                        "Google no confirmó el correo electrónico"
                 );
             }
 

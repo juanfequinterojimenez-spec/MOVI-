@@ -23,7 +23,8 @@ import java.util.logging.Logger;
 public class CorreoService {
 
     private static final Logger log =
-            Logger.getLogger(CorreoService.class.getName());
+            Logger.getLogger(CorreoService.class.getName()
+            );
 
     private static final URI BREVO_URL =
             URI.create("https://api.brevo.com/v3/smtp/email");
@@ -127,6 +128,7 @@ public class CorreoService {
                     )
                     .build();
 
+
             HttpResponse<String> respuesta =
                     cliente.send(
                             solicitud,
@@ -135,23 +137,28 @@ public class CorreoService {
 
             int estado = respuesta.statusCode();
 
+            log.info(
+                    "MOVI_CORREO: Respuesta de Brevo HTTP " + estado
+            );
+
             if (estado < 200 || estado >= 300) {
 
                 log.warning(
-                        "Brevo rechazó el correo. HTTP " +
-                                estado
+                        "MOVI_CORREO: Brevo rechazó la solicitud. HTTP "
+                                + estado
                 );
 
                 throw new IllegalStateException(
-                        "Brevo rechazó el envío. HTTP " +
-                                estado
+                        "No se pudo solicitar el envío del código"
                 );
             }
 
+// No registrar el contenido del mensaje,
+// porque contiene información sensible.
             log.info(
-                    "Brevo aceptó la solicitud de envío. HTTP " +
-                            estado
+                    "MOVI_CORREO: Brevo aceptó la solicitud de envío"
             );
+
 
         } catch (InterruptedException e) {
 

@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.logging.Logger;
 
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -25,6 +26,9 @@ public class VerificacionCorreoService {
     private final PasswordEncoder passwordEncoder;
 
     private final SecureRandom random = new SecureRandom();
+
+    private static final Logger log =
+            Logger.getLogger(VerificacionCorreoService.class.getName());
 
     @Transactional
     public void enviarCodigo(Usuario usuario) {
@@ -66,10 +70,24 @@ public class VerificacionCorreoService {
         registro.setUltimoEnvio(ahora);
         registro.setIntentos(0);
 
+
+// Guardar el código y su vencimiento.
         verificaciones.save(registro);
 
+// Registrar el intento de envío.
+        log.info(
+                "MOVI_CORREO: Solicitando envío de código de verificación"
+        );
+
+// Enviar mediante Brevo.
         correoService.enviarCodigo(
-                usuario.getEmail(), codigo
+                usuario.getEmail(),
+                codigo
+        );
+
+// Confirmar que Brevo procesó la solicitud sin error.
+        log.info(
+                "MOVI_CORREO: Servicio de correo finalizó sin errores"
         );
     }
 
@@ -143,4 +161,46 @@ public class VerificacionCorreoService {
             }
         });
     }
+
+
+    @Transactional
+    public void asegurarCodigoOAuth(Usuario usuario) {
+
+        if (usuario == null || usuario.getId() == null) {
+            throw new BusinessRuleException(
+                    "No se pudo identificar al usuario"
+            );
+        }
+
+        // La verificación de MOVI+ ya está completa.
+        if (Boolean.TRUE.equals(
+                usuario.getCorreoVerificado()
+        )) {
+            return;
+        }
+
+        Instant ahora = Instant.now();
+
+        VerificacionCorreo registro = verificaciones
+                .findByUsuarioId(usuario.getId())
+                .orElse(null);
+
+        // Si ya existe un código válido, mantenerlo.
+        // No generar otro cada vez que se abra Google.
+        if (registro != null
+                && registro.getExpiraEn() != null
+                && registro.getCodigoHash() != null
+                && !registro.getCodigoHash().isBlank()
+                && ahora.isBefore(registro.getExpiraEn())
+                && registro.getIntentos() < 5) {
+
+            return;
+        }
+
+        // Si no hay un código utilizable, solicitar uno.
+        // enviarCodigo() conserva su protección
+        // contra reenvíos antes de los 60 segundos.
+        enviarCodigo(usuario);
+    }
+
 }
