@@ -27,16 +27,63 @@ public class ComprobantePdfService {
             PdfWriter.getInstance(document, out);
             document.open();
 
-            Font tituloFont = new Font(Font.HELVETICA, 18, Font.BOLD, new Color(25, 118, 210));
-            Font subtituloFont = new Font(Font.HELVETICA, 11, Font.BOLD, Color.DARK_GRAY);
-            Font textoFont = new Font(Font.HELVETICA, 10, Font.NORMAL, Color.BLACK);
-            Font codigoFont = new Font(Font.COURIER, 15, Font.BOLD, new Color(0, 121, 107));
+
+            Color rojoMovi = new Color(200, 33, 58);
+            Color azulMovi = new Color(43, 45, 91);
+
+            Font tituloFont = new Font(
+                    Font.HELVETICA, 20, Font.BOLD, rojoMovi
+            );
+
+            Font subtituloFont = new Font(
+                    Font.HELVETICA, 11, Font.BOLD, azulMovi
+            );
+
+            Font textoFont = new Font(
+                    Font.HELVETICA, 10, Font.NORMAL, Color.BLACK
+            );
+
+            Font codigoFont = new Font(
+                    Font.COURIER, 15, Font.BOLD, rojoMovi
+            );
 
             // 1. Encabezado
-            Paragraph titulo = new Paragraph("MOVI+ | Cupón de Canje", tituloFont);
+
+            boolean cuponVigente = "VIGENTE".equalsIgnoreCase(
+                    datos.estado()
+            );
+
+            String tituloDocumento = cuponVigente
+                    ? "MOVI+ | Cupón Digital"
+                    : "MOVI+ | Comprobante de Redención";
+
+            Paragraph titulo = new Paragraph(
+                    tituloDocumento,
+                    tituloFont
+            );
+
             titulo.setAlignment(Element.ALIGN_CENTER);
             document.add(titulo);
             document.add(new Paragraph(" "));
+
+            Paragraph nombreBeneficio = new Paragraph(
+                    datos.tituloRecompensa(),
+                    new Font(
+                            Font.HELVETICA,
+                            14,
+                            Font.BOLD,
+                            new Color(43, 45, 91)
+                    )
+            );
+
+            nombreBeneficio.setAlignment(
+                    Element.ALIGN_CENTER
+            );
+
+            nombreBeneficio.setSpacingAfter(12f);
+
+            document.add(nombreBeneficio);
+
 
             // 2. Imagen QR con el codigoComprobante
             byte[] qrBytes = qrGeneratorService.generarQrPng(datos.codigoComprobante(), 180, 180);
@@ -71,18 +118,46 @@ public class ComprobantePdfService {
             agregarFila(tabla, "Comercio Aliado:", datos.nombreAliado(), subtituloFont, textoFont);
             agregarFila(tabla, "Puntos Redimidos:", datos.puntosGastados() + " pts", subtituloFont, textoFont);
             agregarFila(tabla, "Fecha de Canje:", fecha, subtituloFont, textoFont);
-            agregarFila(tabla, "Válido hasta:", vencimiento, subtituloFont, textoFont);
+            agregarFila(
+                    tabla,
+                    cuponVigente
+                            ? "Válido hasta:"
+                            : "Vencimiento registrado:",
+                    vencimiento,
+                    subtituloFont,
+                    textoFont
+            );
+
             agregarFila(tabla, "Estado:", datos.estado(), subtituloFont, textoFont);
 
             document.add(tabla);
             document.add(new Paragraph(" "));
 
-            Paragraph nota = new Paragraph(
-                    "Presenta este código QR o el código alfanumérico al aliado para validar tu beneficio.",
-                    new Font(Font.HELVETICA, 9, Font.ITALIC, Color.GRAY)
+
+            boolean vigente = "VIGENTE".equalsIgnoreCase(
+                    datos.estado()
             );
+
+
+            String mensajeFinal = cuponVigente
+                    ? "Presenta este QR o codigo en el comercio aliado. "
+                      + "El cupon debe estar vigente y sin utilizar."
+                    : "Este documento confirma una redencion realizada. "
+                      + "No permite reclamar nuevamente el beneficio.";
+
+            Paragraph nota = new Paragraph(
+                    mensajeFinal,
+                    new Font(
+                            Font.HELVETICA,
+                            9,
+                            Font.ITALIC,
+                            Color.GRAY
+                    )
+            );
+
             nota.setAlignment(Element.ALIGN_CENTER);
             document.add(nota);
+
 
             document.close();
             return out.toByteArray();

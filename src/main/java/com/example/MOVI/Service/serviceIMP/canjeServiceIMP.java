@@ -16,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -25,12 +26,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class canjeServiceIMP implements canjeService {
 
+
     private final canjeRepository canjeRepository;
     private final usuarioRepository usuarioRepository;
     private final recompensaRepository recompensaRepository;
     private final JwtService jwtService;
     private final ComprobantePdfService comprobantePdfService;
-    private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
+
 
     @Override
     @Transactional
@@ -82,8 +85,16 @@ public class canjeServiceIMP implements canjeService {
         Canje canjeGuardado = canjeRepository.save(nuevoCanje);
 
         // 8. Mapear datos planos dentro de la transacción y enviar correo asíncrono con QR + PDF
-        ComprobanteEmailDTO datosCorreo = ComprobanteEmailDTO.desde(canjeGuardado);
-        emailService.enviarComprobanteCanje(datosCorreo);
+
+        ComprobanteEmailDTO datosCorreo =
+                ComprobanteEmailDTO.desde(canjeGuardado);
+
+        eventPublisher.publishEvent(
+                new ComprobanteCanjeCreadoEvent(
+                        datosCorreo
+                )
+        );
+
 
         return CanjeResponseDto.desde(canjeGuardado);
     }
@@ -185,8 +196,16 @@ public class canjeServiceIMP implements canjeService {
         Canje canjeGuardado = canjeRepository.save(nuevoCanje);
 
         // 6. Enviar recibo PDF por correo
-        ComprobanteEmailDTO datosCorreo = ComprobanteEmailDTO.desde(canjeGuardado);
-        emailService.enviarComprobanteCanje(datosCorreo);
+
+        ComprobanteEmailDTO datosCorreo =
+                ComprobanteEmailDTO.desde(canjeGuardado);
+
+        eventPublisher.publishEvent(
+                new ComprobanteCanjeCreadoEvent(
+                        datosCorreo
+                )
+        );
+
 
         return new RedencionResponseDTO(
                 canjeGuardado.getIdCanje(),

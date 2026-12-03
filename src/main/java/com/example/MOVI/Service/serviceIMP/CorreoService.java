@@ -14,7 +14,12 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Logger;
 
@@ -218,6 +223,189 @@ public class CorreoService {
             throw new IllegalStateException("Envío interrumpido", e);
         } catch (Exception e) {
             throw new IllegalStateException("No se pudo enviar el correo de recuperación", e);
+        }
+    }
+
+    public void enviarCupon(
+            String destino,
+            String nombreCupon,
+            String codigoCupon,
+            Instant fechaVencimiento,
+            byte[] pdf
+    ) {
+
+        if (destino == null || destino.isBlank()
+                || nombreCupon == null || nombreCupon.isBlank()
+                || codigoCupon == null || codigoCupon.isBlank()
+                || fechaVencimiento == null) {
+
+            throw new IllegalArgumentException(
+                    "Faltan datos obligatorios del cupón"
+            );
+        }
+
+
+        if (pdf == null || pdf.length == 0) {
+            throw new IllegalArgumentException(
+                    "El PDF del cupón está vacío"
+            );
+        }
+
+        String pdfBase64 = Base64.getEncoder()
+                .encodeToString(pdf);
+
+
+        if (apiKey == null || apiKey.isBlank()
+                || correoRemitente == null
+                || correoRemitente.isBlank()) {
+
+            throw new IllegalStateException(
+                    "Brevo no está configurado"
+            );
+        }
+
+        // Convertir el vencimiento a la fecha
+        // y hora de Colombia.
+        String fechaFormateada = DateTimeFormatter
+                .ofPattern(
+                        "dd 'de' MMMM 'de' yyyy, hh:mm a",
+                        new Locale("es", "CO")
+                )
+                .withZone(ZoneId.of("America/Bogota"))
+                .format(fechaVencimiento);
+
+        String contenido = """
+            ¡Hola!
+
+            Canjeaste correctamente una recompensa en MOVI+.
+
+            Nombre del cupón: %s
+
+            Código del cupón: %s
+
+            Este cupón es válido hasta:
+            %s (hora de Colombia).
+
+            Presenta este código en el comercio aliado
+            antes de su fecha de vencimiento.
+
+            Puedes consultar tus cupones en MOVI+.
+
+            Recuerda que el cupón debe estar activo
+            y no haber sido utilizado anteriormente.
+
+            ¡Gracias por utilizar MOVI+!
+
+            Equipo MOVI+
+            """.formatted(
+                nombreCupon,
+                codigoCupon,
+                fechaFormateada
+        );
+
+        try {
+
+            Map<String, Object> mensaje = Map.of(
+
+                    "sender", Map.of(
+                            "name", nombreRemitente,
+                            "email", correoRemitente
+                    ),
+
+                    "to", List.of(
+                            Map.of("email", destino.trim())
+                    ),
+
+                    "subject",
+                    "MOVI+ | Tu cupón: " + nombreCupon,
+
+                    "textContent", contenido,
+
+                    "attachment", List.of(
+                            Map.of(
+                                    "name", "Cupon_MOVI_" +
+                                            codigoCupon.replaceAll(
+                                                    "[^A-Za-z0-9_-]",
+                                                    "_"
+                                            ) + ".pdf",
+
+                                    "content", pdfBase64
+                            )
+                    )
+            );
+
+
+            String json = jsonMapper
+                    .writeValueAsString(mensaje);
+
+            HttpRequest solicitud = HttpRequest
+                    .newBuilder()
+                    .uri(BREVO_URL)
+                    .timeout(Duration.ofSeconds(20))
+                    .header("accept", "application/json")
+                    .header("api-key", apiKey)
+                    .header(
+                            "content-type",
+                            "application/json"
+                    )
+                    .POST(
+                            HttpRequest.BodyPublishers
+                                    .ofString(
+                                            json,
+                                            StandardCharsets.UTF_8
+                                    )
+                    )
+                    .build();
+
+            HttpResponse<String> respuesta =
+                    cliente.send(
+                            solicitud,
+                            HttpResponse.BodyHandlers.ofString()
+                    );
+
+            int estado = respuesta.statusCode();
+
+            if (estado < 200 || estado >= 300) {
+
+                log.warning(
+                        "MOVI_CUPON: Brevo rechazó el envío. HTTP "
+                                + estado
+                );
+
+                throw new IllegalStateException(
+                        "No fue posible solicitar el envío del cupón"
+                );
+            }
+
+            log.info(
+                    "MOVI_CUPON: Brevo aceptó el correo. HTTP "
+                            + estado
+            );
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "Envío de cupón interrumpido",
+                    e
+            );
+
+        } catch (IllegalStateException e) {
+
+            throw e;
+
+        } catch (Exception e) {
+
+            log.severe(
+                    "MOVI_CUPON: Error de envío: "
+                            + e.getClass().getSimpleName()
+            );
+
+            throw new IllegalStateException(
+                    "No se pudo enviar el cupón",
+                    e
+            );
         }
     }
 

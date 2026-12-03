@@ -72,15 +72,32 @@ public class EmailService {
                             datos
                     );
 
-            // 3. Preparar fecha de vencimiento
-            String vencimientoTexto =
-                    datos.fechaVencimiento() != null
-                            ? datos.fechaVencimiento().format(
-                            DateTimeFormatter.ofPattern(
-                                    "dd/MM/yyyy HH:mm"
-                            )
-                    )
-                            : "Sin fecha límite";
+
+
+            boolean cuponVigente = "VIGENTE".equalsIgnoreCase(
+                    datos.estado()
+            );
+
+            String tituloCorreo = cuponVigente
+                    ? "¡Tu cupón está disponible!"
+                    : "¡Redención realizada!";
+
+            String mensajeCorreo = cuponVigente
+                    ? "Presenta tu código QR o el PDF en el comercio "
+                      + "aliado antes del vencimiento. "
+                      + "El cupón debe estar vigente y sin utilizar."
+                    : "Tu redención ya fue realizada. "
+                      + "Este comprobante confirma la operación "
+                      + "y no puede utilizarse nuevamente.";
+
+            String etiquetaFecha = cuponVigente
+                    ? "Este cupón es válido hasta:"
+                    : "Fecha registrada de vencimiento:";
+
+            String asuntoCorreo = cuponVigente
+                    ? "MOVI+ | Tu cupón: " + datos.tituloRecompensa()
+                    : "MOVI+ | Comprobante: " + datos.tituloRecompensa();
+
 
             // 4. Proteger el contenido HTML
             String nombre = escapar(
@@ -100,108 +117,108 @@ public class EmailService {
             );
 
             // 5. Construir correo HTML
+
             String cuerpoHtml = """
-                <html>
-                <body style="
-                    font-family: Arial, sans-serif;
-                    background-color: #f4f5fa;
-                    padding: 24px;
-                ">
+    <!DOCTYPE html>
+    <html lang="es">
+    <body style="
+        margin:0;
+        padding:24px;
+        background:#f4f5fa;
+        font-family:Arial,sans-serif;
+        color:#2B2D5B;
+    ">
 
-                <div style="
-                    max-width: 500px;
-                    margin: auto;
-                    background: white;
-                    border-radius: 18px;
-                    padding: 28px;
-                    text-align: center;
-                ">
+    <div style="
+        max-width:520px;
+        margin:auto;
+        background:#ffffff;
+        border-radius:18px;
+        overflow:hidden;
+    ">
 
-                    <h1 style="
-                        color: #e8161b;
-                        margin-bottom: 8px;
-                    ">
-                        MOVI+
-                    </h1>
+        <div style="
+            background:#C8213A;
+            padding:25px;
+            text-align:center;
+            color:white;
+        ">
+            <h1 style="margin:0;">MOVI+</h1>
+            <p>Beneficios y recompensas</p>
+        </div>
 
-                    <h2 style="color: #252545;">
-                        ¡Canje exitoso!
-                    </h2>
+        <div style="padding:26px;text-align:center;">
 
-                    <p>Hola <strong>%s</strong></p>
+            <h2 style="color:#C8213A;">%s</h2>
 
-                    <p>
-                        Has redimido
-                        <strong>%s puntos</strong>
-                        por la siguiente recompensa:
-                    </p>
+            <p>Hola, <strong>%s</strong>.</p>
 
-                    <h3 style="color: #e8161b;">
-                        %s
-                    </h3>
+            <p>
+                Canjeaste <strong>%s puntos</strong>
+                por la siguiente recompensa:
+            </p>
 
-                    <p>
-                        Comercio aliado:
-                        <strong>%s</strong>
-                    </p>
+            <h2 style="color:#2B2D5B;">%s</h2>
 
-                    <div style="
-                        background: #f4f5fa;
-                        border-radius: 12px;
-                        padding: 18px;
-                        margin: 20px 0;
-                    ">
+            <p>
+                Comercio aliado:
+                <strong>%s</strong>
+            </p>
 
-                        <p>Tu código de canje es:</p>
+            <div style="
+                background:#f4f5fa;
+                border-radius:12px;
+                padding:18px;
+                margin:22px 0;
+            ">
 
-                        <h2 style="
-                            color: #252545;
-                            letter-spacing: 3px;
-                        ">
-                            %s
-                        </h2>
+                <p>Tu código MOVI+ es:</p>
 
-                    </div>
+                <h2 style="
+                    color:#C8213A;
+                    letter-spacing:2px;
+                ">%s</h2>
 
-                    <p>
-                        Encontrarás tu código QR y el
-                        comprobante PDF adjuntos a este correo.
-                    </p>
+                <p style="font-size:13px;">
+                    %s
+                    <strong>%s</strong>
+                </p>
 
-                    <p>
-                        Presenta el código QR en el comercio
-                        aliado para reclamar tu beneficio.
-                    </p>
+            </div>
 
-                    <p style="
-                        color: #d32f2f;
-                        font-size: 13px;
-                    ">
-                        Válido hasta:
-                        <strong>%s</strong>
-                    </p>
+            <p>%s</p>
 
-                    <hr style="border: 1px solid #eeeeee;">
+            <p>
+                Encontrarás adjuntos tu
+                <strong>cupón en PDF</strong>
+                y tu <strong>código QR</strong>.
+            </p>
 
-                    <p style="
-                        color: #888888;
-                        font-size: 12px;
-                    ">
-                        Gracias por utilizar MOVI+.
-                    </p>
+            <hr style="border:1px solid #eeeeee;">
 
-                </div>
+            <p style="
+                font-size:12px;
+                color:#777777;
+            ">
+                Gracias por utilizar MOVI+.
+            </p>
 
-                </body>
-                </html>
-                """.formatted(
+        </div>
+    </div>
+    </body>
+    </html>
+    """.formatted(
+                    escapar(tituloCorreo),
                     nombre,
                     datos.puntosGastados(),
                     recompensa,
                     aliado,
                     codigo,
-                    escapar(vencimientoTexto)
+                    escapar(etiquetaFecha),
+                    escapar(vencimientoTexto),
+                    escapar(mensajeCorreo)
             );
+
 
             // 6. Convertir archivos a Base64
             String qrBase64 =
@@ -255,9 +272,7 @@ public class EmailService {
                             )
                     ),
 
-                    "subject",
-                    "Tu cupón QR MOVI+ (" +
-                            datos.codigoComprobante() + ")",
+                    "subject", asuntoCorreo,
 
                     "htmlContent",
                     cuerpoHtml,

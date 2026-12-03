@@ -80,6 +80,15 @@
 
 
 
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>3.0.6</version>
+		</dependency>
+
+
+
+
 
 		<!-- Códigos QR con ZXing -->
 		<dependency>
