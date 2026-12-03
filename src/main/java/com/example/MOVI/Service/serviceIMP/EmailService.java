@@ -74,29 +74,42 @@ public class EmailService {
 
 
 
-            boolean cuponVigente = "VIGENTE".equalsIgnoreCase(
-                    datos.estado()
-            );
+// 1. Fecha de vencimiento
+            String vencimientoTexto =
+                    datos.fechaVencimiento() != null
+                            ? datos.fechaVencimiento().format(
+                            DateTimeFormatter.ofPattern(
+                                    "dd/MM/yyyy HH:mm"
+                            )
+                    )
+                            : "Sin fecha límite";
 
+// 2. Estado del cupón
+            boolean cuponVigente =
+                    "VIGENTE".equalsIgnoreCase(datos.estado());
+
+// 3. Título del correo
             String tituloCorreo = cuponVigente
                     ? "¡Tu cupón está disponible!"
                     : "¡Redención realizada!";
 
+// 4. Mensaje correspondiente
             String mensajeCorreo = cuponVigente
-                    ? "Presenta tu código QR o el PDF en el comercio "
-                      + "aliado antes del vencimiento. "
-                      + "El cupón debe estar vigente y sin utilizar."
-                    : "Tu redención ya fue realizada. "
-                      + "Este comprobante confirma la operación "
-                      + "y no puede utilizarse nuevamente.";
+                    ? "Presenta tu código QR o el PDF en el comercio aliado "
+                      + "antes del vencimiento."
+                    : "Tu redención ya fue realizada. Este comprobante "
+                      + "no puede utilizarse nuevamente.";
 
+// 5. Etiqueta de fecha
             String etiquetaFecha = cuponVigente
                     ? "Este cupón es válido hasta:"
                     : "Fecha registrada de vencimiento:";
 
+// 6. Asunto
             String asuntoCorreo = cuponVigente
                     ? "MOVI+ | Tu cupón: " + datos.tituloRecompensa()
                     : "MOVI+ | Comprobante: " + datos.tituloRecompensa();
+
 
 
             // 4. Proteger el contenido HTML
