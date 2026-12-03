@@ -2,6 +2,7 @@ package com.example.MOVI.Entity;
 
 import com.example.MOVI.Enum.EstadoAliado;
 import com.example.MOVI.Enum.Rol;
+import com.example.MOVI.Enum.TipoVinculacion;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -54,6 +55,23 @@ public class Usuario {
     @Builder.Default
     @Column(name = "correo_verificado", nullable = false)
     private Boolean correoVerificado = true;
+
+
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = "tipo_vinculacion",
+            nullable = false,
+            length = 30
+    )
+    private TipoVinculacion tipoVinculacion =
+            TipoVinculacion.SIN_VINCULACION;
+
+    @Column(
+            name = "vinculacion_verificada",
+            nullable = false
+    )
+    private Boolean vinculacionVerificada = false;
+
 
 }
 

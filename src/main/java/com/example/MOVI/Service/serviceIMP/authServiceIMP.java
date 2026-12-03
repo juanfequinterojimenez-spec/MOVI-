@@ -6,6 +6,7 @@ import com.example.MOVI.Entity.IdentidadExterna;
 import com.example.MOVI.Entity.Usuario;
 import com.example.MOVI.Enum.ProveedorIdentidad;
 import com.example.MOVI.Enum.Rol;
+import com.example.MOVI.Enum.TipoVinculacion;
 import com.example.MOVI.Exception.BusinessRuleException;
 import com.example.MOVI.Exception.DuplicateResourceException;
 import com.example.MOVI.Exception.ResourceNotFoundException;
@@ -227,6 +228,7 @@ public class authServiceIMP implements authService {
             );
         }
 
+
         String emailNormalizado = email
                 .trim()
                 .toLowerCase(Locale.ROOT);
@@ -283,6 +285,12 @@ public class authServiceIMP implements authService {
                                 "tu cuenta externa."
                 );
             }
+
+            usuario.setTipoVinculacion(
+                    TipoVinculacion.SIN_VINCULACION
+            );
+
+            usuario.setVinculacionVerificada(false);
 
             // Crear usuario OAuth
             usuario = new Usuario();
